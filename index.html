@@ -5,47 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root { --bg: #0f0f0f; --card: #1e1e1e; --accent: #0088cc; --price: #31b545; }
-        body { font-family: sans-serif; background: var(--bg); color: white; margin: 0; padding: 16px; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .card { background: var(--card); border-radius: 12px; padding: 10px; border: 1px solid #333; display: flex; flex-direction: column; }
-        .card-title { font-size: 14px; font-weight: bold; min-height: 40px; margin-bottom: 8px; }
-        .card-price { color: var(--price); font-weight: bold; font-size: 18px; margin-bottom: 10px; }
-        button { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 10px; font-weight: bold; cursor: pointer; width: 100%; }
-        button:active { transform: scale(0.95); }
+        :root { --bg: #0a0a0a; --card: rgba(255, 255, 255, 0.07); --accent: #0088cc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; margin: 0; padding: 15px; overflow-x: hidden; }
+        
+        #bg-blur {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; filter: blur(25px) brightness(0.3);
+            background-size: cover; background-position: center;
+            transition: background-image 0.6s ease-in-out; transform: scale(1.1);
+        }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .card { 
+            background: var(--card); backdrop-filter: blur(15px);
+            border-radius: 15px; padding: 12px; border: 1px solid rgba(255,255,255,0.1);
+            display: flex; flex-direction: column; transition: 0.3s;
+        }
+        .card:active { transform: scale(0.97); }
+        .card-img { width: 100%; border-radius: 10px; margin-bottom: 10px; }
+        .card-title { font-size: 14px; font-weight: 600; min-height: 38px; margin-bottom: 5px; }
+        .card-price { color: #44ff7c; font-weight: 800; font-size: 18px; margin-bottom: 10px; }
+        button { 
+            background: var(--accent); color: white; border: none; 
+            border-radius: 8px; padding: 10px; font-weight: bold; width: 100%;
+        }
     </style>
 </head>
 <body>
-    <h2 style="text-align: center;">Game Store</h2>
+    <div id="bg-blur"></div>
+    <h2 style="text-align: center; letter-spacing: 1px;">MY GAME SHOP</h2>
     <div class="grid" id="catalog"></div>
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.expand();
+        const bgBlur = document.getElementById('bg-blur');
+        const API_URL = "https://ТВОЙ_IP_ИЛИ_ДОМЕН:8000/api/products"; 
 
-        // Список товаров (можно будет подгружать из базы)
-        const products = [
-            { id: 1, name: "Elden Ring DLC", price: 2490 },
-            { id: 2, name: "Minecraft Java", price: 1800 },
-            { id: 3, name: "Steam 50 USD", price: 4500 }
-        ];
+        async function loadProducts() {
+            try {
+                const response = await fetch(API_URL);
+                const products = await response.json();
+                const container = document.getElementById('catalog');
 
-        const container = document.getElementById('catalog');
-        products.forEach(p => {
-            const div = document.createElement('div');
-            div.className = 'card';
-            div.innerHTML = `
-                <div class="card-title">${p.name}</div>
-                <div class="card-price">${p.price} ₽</div>
-                <button onclick="buy(${p.id}, '${p.name}', ${p.price})">Купить</button>
-            `;
-            container.appendChild(div);
-        });
+                products.forEach((p, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    div.onclick = () => { bgBlur.style.backgroundImage = `url(${p.image})`; };
+                    div.innerHTML = `
+                        <img src="${p.image}" class="card-img">
+                        <div class="card-title">${p.name}</div>
+                        <div class="card-price">${p.price} ₽</div>
+                        <button onclick="buy(${p.id}, '${p.name}', ${p.price})">Купить</button>
+                    `;
+                    container.appendChild(div);
+                    if(index === 0) bgBlur.style.backgroundImage = `url(${p.image})`;
+                });
+            } catch (e) {
+                console.error("Ошибка загрузки товаров");
+            }
+        }
 
         function buy(id, name, price) {
             tg.sendData(JSON.stringify({id, name, price}));
             tg.close();
         }
+
+        loadProducts();
     </script>
 </body>
 </html>
